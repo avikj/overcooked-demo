@@ -564,7 +564,10 @@ class OvercookedGame(Game):
         self.score = 0
         self.threads = []
         for npc_policy in self.npc_policies:
-            self.npc_policies[npc_policy].reset()
+            policy = self.npc_policies[npc_policy]
+            policy.reset()
+            if hasattr(policy, "set_mdp"):
+                policy.set_mdp(self.mdp)
             self.npc_state_queues[npc_policy].put(self.state)
             t = Thread(target=self.npc_policy_consumer, args=(npc_policy,))
             self.threads.append(t)
@@ -612,11 +615,25 @@ class OvercookedGame(Game):
                 # Always kill ray after loading agent, otherwise, ray will crash once process exits
                 if ray.is_initialized():
                     ray.shutdown()
+        elif npc_id.lower().startswith("hx"):
+            try:
+                from hx_overcooked import HXOvercookedAgent
+                agent = HXOvercookedAgent()
+                agent.set_agent_index(idx)
+                return agent
+            except Exception as e:
+                raise IOError(
+                    "Error loading HX Agent (install https://github.com/avikj/overcooked-hyperactivity "
+                    "on PYTHONPATH)\n{}".format(e.__repr__())
+                )
         else:
             try:
                 fpath = os.path.join(AGENT_DIR, npc_id, 'agent.pickle')
                 with open(fpath, 'rb') as f:
-                    return pickle.load(f)
+                    agent = pickle.load(f)
+                if hasattr(agent, "set_agent_index"):
+                    agent.set_agent_index(idx)
+                return agent
             except Exception as e:
                 raise IOError("Error loading agent\n{}".format(e.__repr__()))
 
