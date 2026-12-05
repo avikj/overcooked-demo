@@ -50,9 +50,7 @@ The default branch for both repos is currently `master`.
 
 Overcooked-Demo can dynamically load pre-trained agents provided by the user. In order to use a pre-trained agent, a pickle file should be added to the `agents` directory. The final structure will look like `static/assets/agents/<agent_name>/agent.pickle`. Note, to use the pre-defined rllib loading routine, the agent directory name must start with 'rllib', and contain the appropriate rllib checkpoint, config, and metadata files. For more detailed info and instructions see the [RllibDummy_CrampedRoom](server/static/assets/agents/RllibDummy_CrampedRoom/) example agent.
 
-If a more complex or custom loading routing is necessary, one can subclass the `OvercookedGame` class and override the `get_policy` method, as done in [DummyOvercookedGame](server/game.py#L420). Make sure the subclass is properly imported [here](server/app.py#L5).
-
-To play live against the zero-postulate **Hyperactivity (`hx`) Observation-Fiber Agent** ([`avikj/overcooked-hyperactivity`](https://github.com/avikj/overcooked-hyperactivity), built on [`avikj/hyperactivity`](https://github.com/avikj/hyperactivity)), add `hx_overcooked.py` to `PYTHONPATH` with `HYPERACTIVITY_ROOT` set and create an empty directory `server/static/assets/agents/HX_ObservationFiber/` — any agent folder prefixed with `hx` (case-insensitive) is automatically instantiated via `HXOvercookedAgent` and initialized per layout via `set_agent_index` / `set_mdp`.
+If a more complex or custom loading routing is necessary, one can either drop an `agent_spec.json` (`{"module": "my_pkg.agents", "class": "MyAgent", "kwargs": {}}`) into `static/assets/agents/<agent_name>/agent_spec.json`—which dynamically instantiates any `overcooked_ai_py.agents.agent.Agent` subclass (PyTorch, JAX, or symbolic planners) and propagates `set_agent_index(idx)` and `set_mdp(self.mdp)` across layout transitions—or subclass `OvercookedGame` and override `get_policy` as done in [DummyOvercookedGame](server/game.py#L420).
 
 ## Use the human vs. human game mode.
 

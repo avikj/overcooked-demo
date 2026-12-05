@@ -615,18 +615,21 @@ class OvercookedGame(Game):
                 # Always kill ray after loading agent, otherwise, ray will crash once process exits
                 if ray.is_initialized():
                     ray.shutdown()
-        elif npc_id.lower().startswith("hx"):
-            try:
-                from hx_overcooked import HXOvercookedAgent
-                agent = HXOvercookedAgent()
-                agent.set_agent_index(idx)
-                return agent
-            except Exception as e:
-                raise IOError(
-                    "Error loading HX Agent (install https://github.com/avikj/overcooked-hyperactivity "
-                    "on PYTHONPATH)\n{}".format(e.__repr__())
-                )
         else:
+            spec_path = os.path.join(AGENT_DIR, npc_id, 'agent_spec.json')
+            if os.path.isfile(spec_path):
+                try:
+                    import importlib
+                    with open(spec_path, 'r') as f:
+                        spec = json.load(f)
+                    mod = importlib.import_module(spec['module'])
+                    cls = getattr(mod, spec['class'])
+                    agent = cls(**spec.get('kwargs', {}))
+                    if hasattr(agent, "set_agent_index"):
+                        agent.set_agent_index(idx)
+                    return agent
+                except Exception as e:
+                    raise IOError("Error loading agent_spec.json Agent\n{}".format(e.__repr__()))
             try:
                 fpath = os.path.join(AGENT_DIR, npc_id, 'agent.pickle')
                 with open(fpath, 'rb') as f:
